@@ -19,7 +19,7 @@ import {
 import { useRouter, useRoute } from 'vue-router'
 import { useAuth } from '../stores/auth'
 import { logout as apiLogout } from '../services/authService'
-import logoImg from '../assets/Logo LEMS.png'
+import logoImg from '../assets/logo-lems.png'
 
 const router = useRouter()
 const route = useRoute()

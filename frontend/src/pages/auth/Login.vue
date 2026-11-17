@@ -4,7 +4,7 @@ import { useRouter } from 'vue-router'
 import { login as apiLogin } from '../../services/authService'
 import { useAuth } from '../../stores/auth'
 
-import logoImg from '../../assets/Logo LEMS.png'
+import logoImg from '../../assets/logo-lems.png'
 
 const router = useRouter()
 const { setAuth } = useAuth()
