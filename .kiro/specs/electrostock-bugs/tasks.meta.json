@@ -1,0 +1,469 @@
+{
+  "pbtResults": {
+    "1. Write bug condition exploration tests (BUG-1, BUG-2, BUG-3, BUG-7)": {
+      "status": "passed",
+      "failingExample": "8 tests FAIL sebagai konfirmasi bug:\n\nBUG-1 (2 tests FAIL):\n- CMD=\"CMD [\"sh\", \"-c\", \"frankenphp php-server -r public/ --listen 0.0.0.0:${PORT:-10000}\"]\" tidak menjalankan \"php artisan migrate --seed\". Tidak ada ENTRYPOINT startup script. Counterexample: Deploy container → usersTableCount=0 → login selalu gagal.\n\nBUG-2 (2 tests FAIL):\n- Dockerfile tidak menjalankan \"php artisan storage:link\" → Container build → public/storage symlink tidak ada → Storage::disk('public')->put() → \"Unable to create a directory\".\n- Direktori \"storage/app/public/products\" dan \"storage/app/public/avatars\" tidak dibuat di Dockerfile → upload foto/avatar → error filesystem.\n\nBUG-3 (2 tests FAIL):\n- VITE_API_URL=\"https://elektro-stock.vercel.app/api/api/\" mengandung double /api/api/ prefix. isBugCondition_BUG3 = true. actualProfileURL=\"https://elektro-stock.vercel.app/api/api/profile\" → HTTP 404. Backend route: POST /api/profile.\n\nBUG-7 (2 tests FAIL):\n- getMe() dipanggil 1 kali meskipun userInStore sudah ada. Counterexample: mountProfileVue(user={id:1,...}, force=false) → apiCallCount=1 (seharusnya 0).\n- onMounted body=\"loadUserData()\" tidak memiliki pengecekan user.value. Navigasi kembali ke Profil → redundant GET /api/me.",
+      "lastRunTimestamp": 1796186707071
+    },
+    "2. Write preservation property tests (BEFORE implementing fix)": {
+      "status": "passed",
+      "lastRunTimestamp": 1796186885473
+    },
+    "5.2 Verify bug condition exploration test sekarang pass (BUG-7)": {
+      "status": "passed",
+      "lastRunTimestamp": 1796191990930
+    }
+  },
+  "executionHistory": {
+    "1. Write bug condition exploration tests (BUG-1, BUG-2, BUG-3, BUG-7)": [
+      {
+        "executionId": "f31df72b-a964-4536-916b-cc963b13edb9",
+        "chatSessionId": "sess_7376d22e-48aa-4f76-b924-791d3fbb3d7c",
+        "timestamp": 1796186420442
+      },
+      {
+        "executionId": "f31df72b-a964-4536-916b-cc963b13edb9",
+        "chatSessionId": "sess_7376d22e-48aa-4f76-b924-791d3fbb3d7c",
+        "timestamp": 1796186433596
+      },
+      {
+        "executionId": "f31df72b-a964-4536-916b-cc963b13edb9",
+        "chatSessionId": "sess_7376d22e-48aa-4f76-b924-791d3fbb3d7c",
+        "timestamp": 1796186731748
+      }
+    ],
+    "2. Write preservation property tests (BEFORE implementing fix)": [
+      {
+        "executionId": "f31df72b-a964-4536-916b-cc963b13edb9",
+        "chatSessionId": "sess_7376d22e-48aa-4f76-b924-791d3fbb3d7c",
+        "timestamp": 1796186421122
+      },
+      {
+        "executionId": "f31df72b-a964-4536-916b-cc963b13edb9",
+        "chatSessionId": "sess_7376d22e-48aa-4f76-b924-791d3fbb3d7c",
+        "timestamp": 1796186737639
+      },
+      {
+        "executionId": "f31df72b-a964-4536-916b-cc963b13edb9",
+        "chatSessionId": "sess_7376d22e-48aa-4f76-b924-791d3fbb3d7c",
+        "timestamp": 1796186909015
+      }
+    ],
+    "3.1 Buat file `backend/entrypoint.sh`": [
+      {
+        "executionId": "f31df72b-a964-4536-916b-cc963b13edb9",
+        "chatSessionId": "sess_7376d22e-48aa-4f76-b924-791d3fbb3d7c",
+        "timestamp": 1796186421359
+      },
+      {
+        "executionId": "f31df72b-a964-4536-916b-cc963b13edb9",
+        "chatSessionId": "sess_7376d22e-48aa-4f76-b924-791d3fbb3d7c",
+        "timestamp": 1796186919585
+      },
+      {
+        "executionId": "f31df72b-a964-4536-916b-cc963b13edb9",
+        "chatSessionId": "sess_7376d22e-48aa-4f76-b924-791d3fbb3d7c",
+        "timestamp": 1796187801099
+      }
+    ],
+    "3.2 Update `backend/Dockerfile` untuk menggunakan entrypoint": [
+      {
+        "executionId": "f31df72b-a964-4536-916b-cc963b13edb9",
+        "chatSessionId": "sess_7376d22e-48aa-4f76-b924-791d3fbb3d7c",
+        "timestamp": 1796186421456
+      },
+      {
+        "executionId": "f31df72b-a964-4536-916b-cc963b13edb9",
+        "chatSessionId": "sess_7376d22e-48aa-4f76-b924-791d3fbb3d7c",
+        "timestamp": 1796187805813
+      },
+      {
+        "executionId": "f31df72b-a964-4536-916b-cc963b13edb9",
+        "chatSessionId": "sess_7376d22e-48aa-4f76-b924-791d3fbb3d7c",
+        "timestamp": 1796187848844
+      }
+    ],
+    "3.3 Verify bug condition exploration test sekarang pass (BUG-1 & BUG-2)": [
+      {
+        "executionId": "f31df72b-a964-4536-916b-cc963b13edb9",
+        "chatSessionId": "sess_7376d22e-48aa-4f76-b924-791d3fbb3d7c",
+        "timestamp": 1796186421515
+      },
+      {
+        "executionId": "f31df72b-a964-4536-916b-cc963b13edb9",
+        "chatSessionId": "sess_7376d22e-48aa-4f76-b924-791d3fbb3d7c",
+        "timestamp": 1796187855260
+      },
+      {
+        "executionId": "f31df72b-a964-4536-916b-cc963b13edb9",
+        "chatSessionId": "sess_7376d22e-48aa-4f76-b924-791d3fbb3d7c",
+        "timestamp": 1796188104467
+      }
+    ],
+    "3.4 Verify preservation tests masih pass (BUG-1 & BUG-2)": [
+      {
+        "executionId": "f31df72b-a964-4536-916b-cc963b13edb9",
+        "chatSessionId": "sess_7376d22e-48aa-4f76-b924-791d3fbb3d7c",
+        "timestamp": 1796186421576
+      },
+      {
+        "executionId": "f31df72b-a964-4536-916b-cc963b13edb9",
+        "chatSessionId": "sess_7376d22e-48aa-4f76-b924-791d3fbb3d7c",
+        "timestamp": 1796188109061
+      },
+      {
+        "executionId": "f31df72b-a964-4536-916b-cc963b13edb9",
+        "chatSessionId": "sess_7376d22e-48aa-4f76-b924-791d3fbb3d7c",
+        "timestamp": 1796188208328
+      }
+    ],
+    "4.1 Perbaiki konfigurasi `VITE_API_URL` di frontend": [
+      {
+        "executionId": "f31df72b-a964-4536-916b-cc963b13edb9",
+        "chatSessionId": "sess_7376d22e-48aa-4f76-b924-791d3fbb3d7c",
+        "timestamp": 1796186421632
+      },
+      {
+        "executionId": "f31df72b-a964-4536-916b-cc963b13edb9",
+        "chatSessionId": "sess_7376d22e-48aa-4f76-b924-791d3fbb3d7c",
+        "timestamp": 1796188214520
+      },
+      {
+        "executionId": "f31df72b-a964-4536-916b-cc963b13edb9",
+        "chatSessionId": "sess_7376d22e-48aa-4f76-b924-791d3fbb3d7c",
+        "timestamp": 1796191716833
+      }
+    ],
+    "4.2 Verify bug condition exploration test sekarang pass (BUG-3)": [
+      {
+        "executionId": "f31df72b-a964-4536-916b-cc963b13edb9",
+        "chatSessionId": "sess_7376d22e-48aa-4f76-b924-791d3fbb3d7c",
+        "timestamp": 1796186421690
+      },
+      {
+        "executionId": "f31df72b-a964-4536-916b-cc963b13edb9",
+        "chatSessionId": "sess_7376d22e-48aa-4f76-b924-791d3fbb3d7c",
+        "timestamp": 1796191722194
+      },
+      {
+        "executionId": "f31df72b-a964-4536-916b-cc963b13edb9",
+        "chatSessionId": "sess_7376d22e-48aa-4f76-b924-791d3fbb3d7c",
+        "timestamp": 1796191795104
+      }
+    ],
+    "4.3 Verify preservation tests masih pass (BUG-3)": [
+      {
+        "executionId": "f31df72b-a964-4536-916b-cc963b13edb9",
+        "chatSessionId": "sess_7376d22e-48aa-4f76-b924-791d3fbb3d7c",
+        "timestamp": 1796186421749
+      },
+      {
+        "executionId": "f31df72b-a964-4536-916b-cc963b13edb9",
+        "chatSessionId": "sess_7376d22e-48aa-4f76-b924-791d3fbb3d7c",
+        "timestamp": 1796191800256
+      },
+      {
+        "executionId": "f31df72b-a964-4536-916b-cc963b13edb9",
+        "chatSessionId": "sess_7376d22e-48aa-4f76-b924-791d3fbb3d7c",
+        "timestamp": 1796191833294
+      }
+    ],
+    "5.1 Tambahkan cache check di `onMounted` pada `Profile.vue`": [
+      {
+        "executionId": "f31df72b-a964-4536-916b-cc963b13edb9",
+        "chatSessionId": "sess_7376d22e-48aa-4f76-b924-791d3fbb3d7c",
+        "timestamp": 1796186421801
+      },
+      {
+        "executionId": "f31df72b-a964-4536-916b-cc963b13edb9",
+        "chatSessionId": "sess_7376d22e-48aa-4f76-b924-791d3fbb3d7c",
+        "timestamp": 1796191839154
+      },
+      {
+        "executionId": "f31df72b-a964-4536-916b-cc963b13edb9",
+        "chatSessionId": "sess_7376d22e-48aa-4f76-b924-791d3fbb3d7c",
+        "timestamp": 1796191888701
+      }
+    ],
+    "5.2 Verify bug condition exploration test sekarang pass (BUG-7)": [
+      {
+        "executionId": "f31df72b-a964-4536-916b-cc963b13edb9",
+        "chatSessionId": "sess_7376d22e-48aa-4f76-b924-791d3fbb3d7c",
+        "timestamp": 1796186421847
+      },
+      {
+        "executionId": "f31df72b-a964-4536-916b-cc963b13edb9",
+        "chatSessionId": "sess_7376d22e-48aa-4f76-b924-791d3fbb3d7c",
+        "timestamp": 1796191894704
+      },
+      {
+        "executionId": "f31df72b-a964-4536-916b-cc963b13edb9",
+        "chatSessionId": "sess_7376d22e-48aa-4f76-b924-791d3fbb3d7c",
+        "timestamp": 1796192051739
+      }
+    ],
+    "5.3 Verify preservation tests masih pass (BUG-7)": [
+      {
+        "executionId": "f31df72b-a964-4536-916b-cc963b13edb9",
+        "chatSessionId": "sess_7376d22e-48aa-4f76-b924-791d3fbb3d7c",
+        "timestamp": 1796186421893
+      },
+      {
+        "executionId": "f31df72b-a964-4536-916b-cc963b13edb9",
+        "chatSessionId": "sess_7376d22e-48aa-4f76-b924-791d3fbb3d7c",
+        "timestamp": 1796192056232
+      },
+      {
+        "executionId": "f31df72b-a964-4536-916b-cc963b13edb9",
+        "chatSessionId": "sess_7376d22e-48aa-4f76-b924-791d3fbb3d7c",
+        "timestamp": 1796192134140
+      }
+    ],
+    "6.1 Tambahkan tooltip pada kolom keterangan di `StockHistory.vue`": [
+      {
+        "executionId": "f31df72b-a964-4536-916b-cc963b13edb9",
+        "chatSessionId": "sess_7376d22e-48aa-4f76-b924-791d3fbb3d7c",
+        "timestamp": 1796186421951
+      },
+      {
+        "executionId": "f31df72b-a964-4536-916b-cc963b13edb9",
+        "chatSessionId": "sess_7376d22e-48aa-4f76-b924-791d3fbb3d7c",
+        "timestamp": 1796192140614
+      },
+      {
+        "executionId": "f31df72b-a964-4536-916b-cc963b13edb9",
+        "chatSessionId": "sess_7376d22e-48aa-4f76-b924-791d3fbb3d7c",
+        "timestamp": 1796192172604
+      }
+    ],
+    "6.2 Verify bug condition exploration test sekarang pass (BUG-4)": [
+      {
+        "executionId": "f31df72b-a964-4536-916b-cc963b13edb9",
+        "chatSessionId": "sess_7376d22e-48aa-4f76-b924-791d3fbb3d7c",
+        "timestamp": 1796186422064
+      },
+      {
+        "executionId": "f31df72b-a964-4536-916b-cc963b13edb9",
+        "chatSessionId": "sess_7376d22e-48aa-4f76-b924-791d3fbb3d7c",
+        "timestamp": 1796192177677
+      },
+      {
+        "executionId": "f31df72b-a964-4536-916b-cc963b13edb9",
+        "chatSessionId": "sess_7376d22e-48aa-4f76-b924-791d3fbb3d7c",
+        "timestamp": 1796193132174
+      }
+    ],
+    "6.3 Verify preservation tests masih pass (BUG-4)": [
+      {
+        "executionId": "f31df72b-a964-4536-916b-cc963b13edb9",
+        "chatSessionId": "sess_7376d22e-48aa-4f76-b924-791d3fbb3d7c",
+        "timestamp": 1796186422121
+      },
+      {
+        "executionId": "f31df72b-a964-4536-916b-cc963b13edb9",
+        "chatSessionId": "sess_7376d22e-48aa-4f76-b924-791d3fbb3d7c",
+        "timestamp": 1796193138673
+      },
+      {
+        "executionId": "f31df72b-a964-4536-916b-cc963b13edb9",
+        "chatSessionId": "sess_7376d22e-48aa-4f76-b924-791d3fbb3d7c",
+        "timestamp": 1796193181161
+      }
+    ],
+    "7.1 Buat komponen `TransactionDetailModal.vue`": [
+      {
+        "executionId": "f31df72b-a964-4536-916b-cc963b13edb9",
+        "chatSessionId": "sess_7376d22e-48aa-4f76-b924-791d3fbb3d7c",
+        "timestamp": 1796186422174
+      },
+      {
+        "executionId": "f31df72b-a964-4536-916b-cc963b13edb9",
+        "chatSessionId": "sess_7376d22e-48aa-4f76-b924-791d3fbb3d7c",
+        "timestamp": 1796193188005
+      },
+      {
+        "executionId": "f31df72b-a964-4536-916b-cc963b13edb9",
+        "chatSessionId": "sess_7376d22e-48aa-4f76-b924-791d3fbb3d7c",
+        "timestamp": 1796193249805
+      }
+    ],
+    "7.2 Integrasikan `TransactionDetailModal` ke `StockHistory.vue`": [
+      {
+        "executionId": "f31df72b-a964-4536-916b-cc963b13edb9",
+        "chatSessionId": "sess_7376d22e-48aa-4f76-b924-791d3fbb3d7c",
+        "timestamp": 1796186422228
+      },
+      {
+        "executionId": "f31df72b-a964-4536-916b-cc963b13edb9",
+        "chatSessionId": "sess_7376d22e-48aa-4f76-b924-791d3fbb3d7c",
+        "timestamp": 1796193256411
+      },
+      {
+        "executionId": "f31df72b-a964-4536-916b-cc963b13edb9",
+        "chatSessionId": "sess_7376d22e-48aa-4f76-b924-791d3fbb3d7c",
+        "timestamp": 1796193337489
+      }
+    ],
+    "7.3 Verify bug condition exploration test sekarang pass (BUG-5)": [
+      {
+        "executionId": "f31df72b-a964-4536-916b-cc963b13edb9",
+        "chatSessionId": "sess_7376d22e-48aa-4f76-b924-791d3fbb3d7c",
+        "timestamp": 1796186422286
+      },
+      {
+        "executionId": "f31df72b-a964-4536-916b-cc963b13edb9",
+        "chatSessionId": "sess_7376d22e-48aa-4f76-b924-791d3fbb3d7c",
+        "timestamp": 1796193344768
+      },
+      {
+        "executionId": "f31df72b-a964-4536-916b-cc963b13edb9",
+        "chatSessionId": "sess_7376d22e-48aa-4f76-b924-791d3fbb3d7c",
+        "timestamp": 1796193475227
+      }
+    ],
+    "7.4 Verify preservation tests masih pass (BUG-5)": [
+      {
+        "executionId": "f31df72b-a964-4536-916b-cc963b13edb9",
+        "chatSessionId": "sess_7376d22e-48aa-4f76-b924-791d3fbb3d7c",
+        "timestamp": 1796186422328
+      },
+      {
+        "executionId": "f31df72b-a964-4536-916b-cc963b13edb9",
+        "chatSessionId": "sess_7376d22e-48aa-4f76-b924-791d3fbb3d7c",
+        "timestamp": 1796193481717
+      },
+      {
+        "executionId": "f31df72b-a964-4536-916b-cc963b13edb9",
+        "chatSessionId": "sess_7376d22e-48aa-4f76-b924-791d3fbb3d7c",
+        "timestamp": 1796193535606
+      }
+    ],
+    "8.1 Perbaiki CORS handling di `ReceiptModal.vue` untuk html2canvas": [
+      {
+        "executionId": "f31df72b-a964-4536-916b-cc963b13edb9",
+        "chatSessionId": "sess_7376d22e-48aa-4f76-b924-791d3fbb3d7c",
+        "timestamp": 1796186422381
+      },
+      {
+        "executionId": "f31df72b-a964-4536-916b-cc963b13edb9",
+        "chatSessionId": "sess_7376d22e-48aa-4f76-b924-791d3fbb3d7c",
+        "timestamp": 1796193542592
+      },
+      {
+        "executionId": "f31df72b-a964-4536-916b-cc963b13edb9",
+        "chatSessionId": "sess_7376d22e-48aa-4f76-b924-791d3fbb3d7c",
+        "timestamp": 1796193951526
+      }
+    ],
+    "8.2 Pastikan CORS header tersedia untuk storage assets di backend": [
+      {
+        "executionId": "f31df72b-a964-4536-916b-cc963b13edb9",
+        "chatSessionId": "sess_7376d22e-48aa-4f76-b924-791d3fbb3d7c",
+        "timestamp": 1796186422462
+      },
+      {
+        "executionId": "f31df72b-a964-4536-916b-cc963b13edb9",
+        "chatSessionId": "sess_7376d22e-48aa-4f76-b924-791d3fbb3d7c",
+        "timestamp": 1796193968470
+      },
+      {
+        "executionId": "f31df72b-a964-4536-916b-cc963b13edb9",
+        "chatSessionId": "sess_7376d22e-48aa-4f76-b924-791d3fbb3d7c",
+        "timestamp": 1796194049223
+      }
+    ],
+    "8.3 Verify bug condition exploration test sekarang pass (BUG-6)": [
+      {
+        "executionId": "f31df72b-a964-4536-916b-cc963b13edb9",
+        "chatSessionId": "sess_7376d22e-48aa-4f76-b924-791d3fbb3d7c",
+        "timestamp": 1796186422504
+      },
+      {
+        "executionId": "f31df72b-a964-4536-916b-cc963b13edb9",
+        "chatSessionId": "sess_7376d22e-48aa-4f76-b924-791d3fbb3d7c",
+        "timestamp": 1796194057236
+      },
+      {
+        "executionId": "f31df72b-a964-4536-916b-cc963b13edb9",
+        "chatSessionId": "sess_7376d22e-48aa-4f76-b924-791d3fbb3d7c",
+        "timestamp": 1796194258372
+      }
+    ],
+    "8.4 Verify preservation tests masih pass (BUG-6)": [
+      {
+        "executionId": "f31df72b-a964-4536-916b-cc963b13edb9",
+        "chatSessionId": "sess_7376d22e-48aa-4f76-b924-791d3fbb3d7c",
+        "timestamp": 1796186422550
+      },
+      {
+        "executionId": "f31df72b-a964-4536-916b-cc963b13edb9",
+        "chatSessionId": "sess_7376d22e-48aa-4f76-b924-791d3fbb3d7c",
+        "timestamp": 1796194269477
+      },
+      {
+        "executionId": "f31df72b-a964-4536-916b-cc963b13edb9",
+        "chatSessionId": "sess_7376d22e-48aa-4f76-b924-791d3fbb3d7c",
+        "timestamp": 1796194426499
+      }
+    ],
+    "9. Checkpoint — Pastikan semua tests pass": [
+      {
+        "executionId": "f31df72b-a964-4536-916b-cc963b13edb9",
+        "chatSessionId": "sess_7376d22e-48aa-4f76-b924-791d3fbb3d7c",
+        "timestamp": 1796186422593
+      },
+      {
+        "executionId": "f31df72b-a964-4536-916b-cc963b13edb9",
+        "chatSessionId": "sess_7376d22e-48aa-4f76-b924-791d3fbb3d7c",
+        "timestamp": 1796194438443
+      },
+      {
+        "executionId": "f31df72b-a964-4536-916b-cc963b13edb9",
+        "chatSessionId": "sess_7376d22e-48aa-4f76-b924-791d3fbb3d7c",
+        "timestamp": 1796194611235
+      }
+    ],
+    "3. Fix BUG-1 & BUG-2: Dockerfile + entrypoint.sh (backend production deploy)": [
+      {
+        "executionId": "f31df72b-a964-4536-916b-cc963b13edb9",
+        "chatSessionId": "sess_7376d22e-48aa-4f76-b924-791d3fbb3d7c",
+        "timestamp": 1796188208394
+      }
+    ],
+    "4. Fix BUG-3: VITE_API_URL (profile route 404)": [
+      {
+        "executionId": "f31df72b-a964-4536-916b-cc963b13edb9",
+        "chatSessionId": "sess_7376d22e-48aa-4f76-b924-791d3fbb3d7c",
+        "timestamp": 1796191833339
+      }
+    ],
+    "5. Fix BUG-7: Profile.vue cache check": [
+      {
+        "executionId": "f31df72b-a964-4536-916b-cc963b13edb9",
+        "chatSessionId": "sess_7376d22e-48aa-4f76-b924-791d3fbb3d7c",
+        "timestamp": 1796192134190
+      }
+    ],
+    "6. Fix BUG-4: Tooltip pada kolom keterangan di StockHistory.vue": [
+      {
+        "executionId": "f31df72b-a964-4536-916b-cc963b13edb9",
+        "chatSessionId": "sess_7376d22e-48aa-4f76-b924-791d3fbb3d7c",
+        "timestamp": 1796193181289
+      }
+    ],
+    "7. Fix BUG-5: TransactionDetailModal component baru + integrasi ke StockHistory.vue": [
+      {
+        "executionId": "f31df72b-a964-4536-916b-cc963b13edb9",
+        "chatSessionId": "sess_7376d22e-48aa-4f76-b924-791d3fbb3d7c",
+        "timestamp": 1796193535760
+      }
+    ],
+    "8. Fix BUG-6: CORS html2canvas di ReceiptModal.vue + PDF download": [
+      {
+        "executionId": "f31df72b-a964-4536-916b-cc963b13edb9",
+        "chatSessionId": "sess_7376d22e-48aa-4f76-b924-791d3fbb3d7c",
+        "timestamp": 1796194426633
+      }
+    ]
+  }
+}

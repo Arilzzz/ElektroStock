@@ -185,7 +185,17 @@ const formatDate = (dateStr) => {
 }
 
 onMounted(() => {
-  loadUserData()
+  if (user.value) {
+    // Isi form dari store tanpa API call
+    profileForm.name = user.value.name || ''
+    profileForm.email = user.value.email || ''
+    profileForm.phone = user.value.phone || ''
+    profileForm.role = user.value.role || 'Admin'
+    profileForm.address = user.value.address || ''
+    avatarPreview.value = user.value.avatar ? getProductImageUrl(user.value.avatar) : null
+  } else {
+    loadUserData()
+  }
 })
 </script>
 
