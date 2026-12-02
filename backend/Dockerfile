@@ -29,15 +29,10 @@ RUN mkdir -p \
     storage/framework/sessions \
     storage/framework/views \
     storage/logs \
-    bootstrap/cache \
-    storage/app/public/products \
-    storage/app/public/avatars
+    bootstrap/cache
 
 RUN chmod -R 775 storage bootstrap/cache
 
-COPY entrypoint.sh /app/entrypoint.sh
-RUN chmod +x /app/entrypoint.sh
-
 ENV SERVER_NAME=:80
 
-ENTRYPOINT ["sh", "/app/entrypoint.sh"]
+CMD ["sh", "-c", "frankenphp php-server -r public/ --listen 0.0.0.0:${PORT:-10000}"]

@@ -7,7 +7,6 @@ import { formatCurrency } from '../../utils/formatCurrency'
 import { formatDate } from '../../utils/formatDate'
 import LoadingSpinner from '../../components/common/LoadingSpinner.vue'
 import ReceiptModal from '../../components/common/ReceiptModal.vue'
-import TransactionDetailModal from '../../components/common/TransactionDetailModal.vue'
 import { clearCacheByPrefix } from '../../utils/cache'
 import { Search, RotateCcw, ArrowDownRight, ArrowUpRight, Receipt, RefreshCw } from 'lucide-vue-next'
 
@@ -23,8 +22,6 @@ const loading = ref(false)
 const error = ref('')
 const showReceipt = ref(false)
 const selectedTx = ref(null)
-const showDetail = ref(false)
-const selectedDetailTx = ref(null)
 
 const filters = reactive({
   search: '',
@@ -87,16 +84,6 @@ const openReceipt = (t) => {
   showReceipt.value = true
 }
 
-const openDetail = (t) => {
-  selectedDetailTx.value = t
-  showDetail.value = true
-}
-
-const openReceiptFromDetail = (t) => {
-  showDetail.value = false
-  openReceipt(t)
-}
-
 onMounted(async () => {
   try {
     const [catsRes, brandsRes] = await Promise.all([
@@ -118,13 +105,6 @@ onMounted(async () => {
     :show="showReceipt"
     :transaction="selectedTx"
     @close="showReceipt = false"
-  />
-
-  <TransactionDetailModal
-    :show="showDetail"
-    :transaction="selectedDetailTx"
-    @close="showDetail = false"
-    @view-receipt="openReceiptFromDetail"
   />
 
   <div class="space-y-6">
@@ -238,9 +218,7 @@ onMounted(async () => {
               </td>
             </tr>
 
-            <tr v-for="t in transactions" :key="t.id" class="hover:bg-slate-50/80 transition cursor-pointer"
-                @click="openDetail(t)"
->
+            <tr v-for="t in transactions" :key="t.id" class="hover:bg-slate-50/80 transition">
               <!-- Type Badge -->
               <td class="px-4 py-3.5 whitespace-nowrap">
                 <span
@@ -288,17 +266,14 @@ onMounted(async () => {
               </td>
 
               <!-- Description -->
-              <td
-                class="px-4 py-3.5 text-xs text-slate-500 max-w-xs truncate cursor-help"
-                :title="t.description || ''"
-              >
+              <td class="px-4 py-3.5 text-xs text-slate-500 max-w-xs truncate">
                 {{ t.description || '-' }}
               </td>
 
               <!-- Aksi: Lihat Struk -->
               <td class="px-4 py-3.5">
                 <button
-                  @click.stop="openReceipt(t)"
+                  @click="openReceipt(t)"
                   class="inline-flex items-center gap-1 rounded-lg bg-slate-100 hover:bg-blue-50 hover:text-blue-700 px-2.5 py-1.5 text-xs font-medium text-slate-600 transition active:scale-95"
                   title="Lihat Struk"
                 >

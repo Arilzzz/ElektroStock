@@ -78,24 +78,15 @@ const downloadPdf = async () => {
   generatingPdf.value = true
   try {
     const canvas = await html2canvas(receiptRef.value, {
-      scale: 2,
-      useCORS: true,
-      allowTaint: false,
-      backgroundColor: '#ffffff',
-      logging: false,
-      removeContainer: true,
-      imageTimeout: 15000,
+      scale: 2, useCORS: true, backgroundColor: '#ffffff',
     })
     const imgData = canvas.toDataURL('image/png')
-    const pdfWidth = 80
-    const pdfHeight = canvas.height * pdfWidth / canvas.width
-    const pdf = new jsPDF({ unit: 'mm', format: [pdfWidth, pdfHeight] })
-    pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight)
+    const pdf = new jsPDF({ unit: 'mm', format: [80, canvas.height * 80 / canvas.width] })
+    pdf.addImage(imgData, 'PNG', 0, 0, 80, canvas.height * 80 / canvas.width)
     const fileName = `struk-${props.transaction?.type || 'stock'}-${props.transaction?.transactionId || Date.now()}.pdf`
     pdf.save(fileName)
   } catch (e) {
-    console.error('PDF generation error:', e)
-    alert('Gagal membuat PDF. Coba gunakan tombol Print (Ctrl+P) sebagai alternatif.')
+    console.error('PDF error', e)
   } finally {
     generatingPdf.value = false
   }
@@ -213,7 +204,7 @@ const printReceipt = () => {
 
             <!-- QR Code -->
             <div class="border-t border-dashed border-slate-200 pt-3 flex flex-col items-center gap-1">
-              <img v-if="qrDataUrl" :src="qrDataUrl" alt="QR Struk" class="w-24 h-24" crossorigin="anonymous" />
+              <img v-if="qrDataUrl" :src="qrDataUrl" alt="QR Struk" class="w-24 h-24" />
               <div v-else class="w-24 h-24 bg-slate-100 rounded flex items-center justify-center">
                 <QrCode :size="32" class="text-slate-300" />
               </div>
