@@ -2,7 +2,7 @@ import axios from 'axios'
 import { clearAllCache } from '@/utils/cache'
 
 const rawApiUrl = (import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000/api/').trim()
-const normalizedApiUrl = rawApiUrl.replace(/(\/api)+\/?$/i, '/api/')
+const normalizedApiUrl = rawApiUrl.endsWith('/') ? rawApiUrl : `${rawApiUrl}/`
 
 const api = axios.create({
   baseURL: normalizedApiUrl,

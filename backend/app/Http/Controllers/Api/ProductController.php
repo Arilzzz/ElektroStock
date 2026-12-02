@@ -6,11 +6,15 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreProductRequest;
 use App\Http\Requests\UpdateProductRequest;
 use App\Models\Product;
+use App\Services\FileStorageService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 
 class ProductController extends Controller
 {
+    public function __construct(
+        protected FileStorageService $fileStorage
+    ) {
+    }
     /**
      * Menampilkan daftar produk.
      */
@@ -65,9 +69,7 @@ class ProductController extends Controller
         $data = $request->validated();
 
         if ($request->hasFile('image')) {
-            $data['image'] = $request
-                ->file('image')
-                ->store('products', 'public');
+            $data['image'] = $this->fileStorage->store($request->file('image'), 'products');
         }
 
         // Produk baru selalu dimulai dengan stok 0.
@@ -114,14 +116,11 @@ class ProductController extends Controller
         $data = $request->validated();
 
         if ($request->hasFile('image')) {
-
             if ($product->image) {
-                Storage::disk('public')->delete($product->image);
+                $this->fileStorage->delete($product->image);
             }
 
-            $data['image'] = $request
-                ->file('image')
-                ->store('products', 'public');
+            $data['image'] = $this->fileStorage->store($request->file('image'), 'products');
         }
 
         $product->update($data);
@@ -144,7 +143,7 @@ class ProductController extends Controller
     public function destroy(Product $product)
     {
         if ($product->image) {
-            Storage::disk('public')->delete($product->image);
+            $this->fileStorage->delete($product->image);
         }
 
         $product->delete();

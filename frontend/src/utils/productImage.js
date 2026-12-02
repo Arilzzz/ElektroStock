@@ -5,13 +5,16 @@
 export const getProductImageUrl = (imageOrProduct) => {
   if (!imageOrProduct) return null
 
-  // Jika input berupa objek produk
   let path = imageOrProduct
+  let fallbackUrl = null
+
   if (typeof imageOrProduct === 'object') {
-    if (imageOrProduct.image_url) {
-      return imageOrProduct.image_url
-    }
-    path = imageOrProduct.image
+    path = imageOrProduct.image || imageOrProduct.avatar || null
+    fallbackUrl = imageOrProduct.image_url || null
+  }
+
+  if ((!path || typeof path !== 'string') && fallbackUrl) {
+    return fallbackUrl
   }
 
   if (!path || typeof path !== 'string') return null
@@ -26,12 +29,12 @@ export const getProductImageUrl = (imageOrProduct) => {
     return path
   }
 
-  // Base URL backend Laravel
-  const apiBase = (import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000/api').trim()
-  const backendBase = apiBase.replace(/(\/api)+\/?$/i, '')
+  // Gunakan base URL API aktif agar selalu mengarah ke server yang sama (lokal / Vercel /api/api/)
+  const apiBase = (import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000/api/')
+    .trim()
+    .replace(/\/+$/, '')
 
-  // Hapus awalan '/' atau '/storage/' ganda jika ada
   const cleanPath = path.replace(/^\/?(storage\/)?/, '')
 
-  return `${backendBase}/storage/${cleanPath}`
+  return `${apiBase}/storage/${cleanPath}`
 }
