@@ -101,14 +101,12 @@ watch(
 const handleFileSelect = (file) => {
   if (!file) return
 
-  // Validasi tipe file
   const validTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/jpg']
   if (!validTypes.includes(file.type)) {
     errors.value = { ...errors.value, image: ['Hanya format PNG, JPG, JPEG, atau WEBP yang diperbolehkan.'] }
     return
   }
 
-  // Validasi ukuran file (maks 2MB)
   if (file.size > 2 * 1024 * 1024) {
     errors.value = { ...errors.value, image: ['Ukuran file foto maksimal adalah 2MB.'] }
     return
@@ -200,345 +198,241 @@ const handleSubmit = async () => {
 </script>
 
 <template>
+  <!-- Lightbox preview -->
+  <ImageLightboxModal
+    v-if="showPreviewLightbox && imagePreview"
+    :src="imagePreview"
+    @close="showPreviewLightbox = false"
+  />
+
   <AppModal
     :title="isEdit ? 'Edit Produk' : 'Tambah Produk Baru'"
-    maxWidth="max-w-2xl"
+    maxWidth="max-w-xl"
     @close="emit('close')"
   >
-    <form @submit.prevent="handleSubmit" class="space-y-4">
-      <div v-if="errorMessage" class="rounded-lg bg-red-50 p-3 text-sm text-red-600">
-        {{ errorMessage }}
+    <form @submit.prevent="handleSubmit" class="space-y-3 max-h-[72vh] overflow-y-auto pr-1">
+
+      <!-- Error banner -->
+      <div v-if="errorMessage" class="rounded-lg bg-red-50 border border-red-200 p-2.5 text-xs text-red-600 flex items-start gap-2">
+        <span class="shrink-0 mt-0.5">⚠️</span>
+        <span>{{ errorMessage }}</span>
       </div>
 
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <!-- Kode Produk -->
+      <!-- Row 1: Kode + Nama -->
+      <div class="grid grid-cols-2 gap-3">
         <div>
-          <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">
-            Kode Produk <span class="text-red-500">*</span>
-          </label>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Kode Produk <span class="text-red-500">*</span></label>
           <input
             v-model="form.code"
             type="text"
-            required
-            placeholder="misal: TV-SAM-001"
-            class="w-full rounded-lg border px-3 py-2 text-sm outline-none transition"
-            :class="errors.code ? 'border-red-500' : 'border-slate-300 focus:border-blue-500'"
+            placeholder="TV-SAM-001"
+            class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+            :class="{ 'border-red-400 bg-red-50': errors.code }"
           />
-          <span v-if="errors.code" class="text-xs text-red-500">{{ errors.code[0] }}</span>
+          <p v-if="errors.code" class="mt-0.5 text-[11px] text-red-500">{{ errors.code[0] }}</p>
         </div>
-
-        <!-- Nama Produk -->
         <div>
-          <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">
-            Nama Produk <span class="text-red-500">*</span>
-          </label>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Produk <span class="text-red-500">*</span></label>
           <input
             v-model="form.name"
             type="text"
-            required
-            placeholder="misal: Samsung Smart TV 43"
-            class="w-full rounded-lg border px-3 py-2 text-sm outline-none transition"
-            :class="errors.name ? 'border-red-500' : 'border-slate-300 focus:border-blue-500'"
+            placeholder="Samsung Smart TV 43"
+            class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+            :class="{ 'border-red-400 bg-red-50': errors.name }"
           />
-          <span v-if="errors.name" class="text-xs text-red-500">{{ errors.name[0] }}</span>
+          <p v-if="errors.name" class="mt-0.5 text-[11px] text-red-500">{{ errors.name[0] }}</p>
         </div>
+      </div>
 
-        <!-- Kategori -->
+      <!-- Row 2: Kategori + Brand -->
+      <div class="grid grid-cols-2 gap-3">
         <div>
-          <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">
-            Kategori <span class="text-red-500">*</span>
-          </label>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Kategori <span class="text-red-500">*</span></label>
           <select
             v-model="form.category_id"
-            required
-            class="w-full rounded-lg border px-3 py-2 text-sm outline-none transition"
-            :class="errors.category_id ? 'border-red-500' : 'border-slate-300 focus:border-blue-500'"
+            class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+            :class="{ 'border-red-400 bg-red-50': errors.category_id }"
           >
-            <option value="" disabled>Pilih Kategori</option>
-            <option v-for="cat in categories" :key="cat.id" :value="cat.id">
-              {{ cat.name }}
-            </option>
+            <option value="">Pilih Kategori</option>
+            <option v-for="cat in categories" :key="cat.id" :value="cat.id">{{ cat.name }}</option>
           </select>
-          <span v-if="errors.category_id" class="text-xs text-red-500">{{ errors.category_id[0] }}</span>
+          <p v-if="errors.category_id" class="mt-0.5 text-[11px] text-red-500">{{ errors.category_id[0] }}</p>
         </div>
-
-        <!-- Brand -->
         <div>
-          <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">
-            Brand / Merek <span class="text-red-500">*</span>
-          </label>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Brand / Merek <span class="text-red-500">*</span></label>
           <select
             v-model="form.brand_id"
-            required
-            class="w-full rounded-lg border px-3 py-2 text-sm outline-none transition"
-            :class="errors.brand_id ? 'border-red-500' : 'border-slate-300 focus:border-blue-500'"
+            class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+            :class="{ 'border-red-400 bg-red-50': errors.brand_id }"
           >
-            <option value="" disabled>Pilih Brand</option>
-            <option v-for="b in brands" :key="b.id" :value="b.id">
-              {{ b.name }}
-            </option>
+            <option value="">Pilih Brand</option>
+            <option v-for="brand in brands" :key="brand.id" :value="brand.id">{{ brand.name }}</option>
           </select>
-          <span v-if="errors.brand_id" class="text-xs text-red-500">{{ errors.brand_id[0] }}</span>
+          <p v-if="errors.brand_id" class="mt-0.5 text-[11px] text-red-500">{{ errors.brand_id[0] }}</p>
         </div>
+      </div>
 
-        <!-- Tipe / Model -->
+      <!-- Row 3: Tipe/Model + Satuan + Min Stok -->
+      <div class="grid grid-cols-3 gap-3">
         <div>
-          <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">
-            Tipe / Model <span class="text-red-500">*</span>
-          </label>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Tipe / Model <span class="text-red-500">*</span></label>
           <input
             v-model="form.type_model"
             type="text"
-            required
-            placeholder="misal: UA43T6500"
-            class="w-full rounded-lg border px-3 py-2 text-sm outline-none transition"
-            :class="errors.type_model ? 'border-red-500' : 'border-slate-300 focus:border-blue-500'"
+            placeholder="UA43T6500"
+            class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+            :class="{ 'border-red-400 bg-red-50': errors.type_model }"
           />
-          <span v-if="errors.type_model" class="text-xs text-red-500">{{ errors.type_model[0] }}</span>
+          <p v-if="errors.type_model" class="mt-0.5 text-[11px] text-red-500">{{ errors.type_model[0] }}</p>
         </div>
-
-        <!-- Satuan -->
         <div>
-          <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">
-            Satuan <span class="text-red-500">*</span>
-          </label>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Satuan <span class="text-red-500">*</span></label>
           <input
             v-model="form.unit"
             type="text"
-            required
-            placeholder="misal: unit / pcs"
-            class="w-full rounded-lg border px-3 py-2 text-sm outline-none transition"
-            :class="errors.unit ? 'border-red-500' : 'border-slate-300 focus:border-blue-500'"
+            placeholder="unit"
+            class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+            :class="{ 'border-red-400 bg-red-50': errors.unit }"
           />
-          <span v-if="errors.unit" class="text-xs text-red-500">{{ errors.unit[0] }}</span>
+          <p v-if="errors.unit" class="mt-0.5 text-[11px] text-red-500">{{ errors.unit[0] }}</p>
         </div>
-
-        <!-- Harga Beli -->
         <div>
-          <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">
-            Harga Beli (Rp) <span class="text-red-500">*</span>
-          </label>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Min. Stok <span class="text-red-500">*</span></label>
           <input
-            v-model="form.purchase_price"
+            v-model.number="form.minimum_stock"
             type="number"
             min="0"
-            step="100"
-            required
-            placeholder="0"
-            class="w-full rounded-lg border px-3 py-2 text-sm outline-none transition"
-            :class="errors.purchase_price ? 'border-red-500' : 'border-slate-300 focus:border-blue-500'"
+            class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+            :class="{ 'border-red-400 bg-red-50': errors.minimum_stock }"
           />
-          <span v-if="errors.purchase_price" class="text-xs text-red-500">{{ errors.purchase_price[0] }}</span>
+          <p v-if="errors.minimum_stock" class="mt-0.5 text-[11px] text-red-500">{{ errors.minimum_stock[0] }}</p>
         </div>
+      </div>
 
-        <!-- Harga Jual -->
+      <!-- Row 4: Harga Beli + Harga Jual -->
+      <div class="grid grid-cols-2 gap-3">
         <div>
-          <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">
-            Harga Jual (Rp) <span class="text-red-500">*</span>
-          </label>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Harga Beli (Rp) <span class="text-red-500">*</span></label>
           <input
-            v-model="form.selling_price"
+            v-model.number="form.purchase_price"
             type="number"
             min="0"
-            step="100"
-            required
-            placeholder="0"
-            class="w-full rounded-lg border px-3 py-2 text-sm outline-none transition"
-            :class="errors.selling_price ? 'border-red-500' : 'border-slate-300 focus:border-blue-500'"
+            class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+            :class="{ 'border-red-400 bg-red-50': errors.purchase_price }"
           />
-          <span v-if="errors.selling_price" class="text-xs text-red-500">{{ errors.selling_price[0] }}</span>
+          <p v-if="errors.purchase_price" class="mt-0.5 text-[11px] text-red-500">{{ errors.purchase_price[0] }}</p>
         </div>
-
-        <!-- Minimum Stok -->
         <div>
-          <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">
-            Minimum Stok <span class="text-red-500">*</span>
-          </label>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Harga Jual (Rp) <span class="text-red-500">*</span></label>
           <input
-            v-model="form.minimum_stock"
+            v-model.number="form.selling_price"
             type="number"
             min="0"
-            required
-            placeholder="0"
-            class="w-full rounded-lg border px-3 py-2 text-sm outline-none transition"
-            :class="errors.minimum_stock ? 'border-red-500' : 'border-slate-300 focus:border-blue-500'"
+            class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+            :class="{ 'border-red-400 bg-red-50': errors.selling_price }"
           />
-          <span class="text-xs text-slate-400">Peringatan status 'Menipis' jika stok ≤ batas ini.</span>
+          <p v-if="errors.selling_price" class="mt-0.5 text-[11px] text-red-500">{{ errors.selling_price[0] }}</p>
+        </div>
+      </div>
+
+      <!-- Row 5: Deskripsi + Foto (side by side) -->
+      <div class="grid grid-cols-2 gap-3">
+        <!-- Deskripsi -->
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Deskripsi</label>
+          <textarea
+            v-model="form.description"
+            rows="4"
+            placeholder="Catatan atau spesifikasi ringkas produk..."
+            class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100 resize-none"
+          ></textarea>
         </div>
 
-        <!-- Foto Produk (Modern Upload UI without 'No file chosen' browser artifact) -->
-        <div class="md:col-span-2">
-          <!-- Hidden Native File Input -->
+        <!-- Foto Produk -->
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">
+            Foto Produk <span class="font-normal text-slate-400">(opsional)</span>
+          </label>
           <input
             ref="fileInputRef"
             type="file"
-            accept="image/png, image/jpeg, image/webp, image/jpg"
-            @change="handleFileChange"
+            accept="image/png,image/jpg,image/jpeg,image/webp"
             class="hidden"
+            @change="handleFileChange"
           />
 
-          <div class="flex items-center justify-between mb-1.5">
-            <label class="block text-xs font-semibold text-slate-700 uppercase">
-              Foto Produk <span class="text-slate-400 font-normal lowercase">(opsional)</span>
-            </label>
-            <span v-if="imagePreview" class="text-[11px] text-slate-500 font-medium">
-              Klik foto untuk melihat ukuran penuh
-            </span>
-          </div>
-
-          <!-- Case 1: Image exists (newly selected file or existing saved database image) -->
-          <div
-            v-if="imagePreview"
-            class="flex flex-col sm:flex-row items-start sm:items-center gap-4 p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 transition"
-          >
-            <!-- Thumbnail with Click to Zoom -->
-            <div
-              @click="showPreviewLightbox = true"
-              class="relative h-20 w-20 shrink-0 overflow-hidden rounded-xl border border-slate-200 bg-white cursor-pointer group shadow-2xs"
-              title="Klik untuk memperbesar / fullscreen"
-            >
-              <img
-                :src="imagePreview"
-                alt="Pratinjau Foto"
-                class="h-full w-full object-cover transition duration-200 group-hover:scale-105"
-              />
-              <div class="absolute inset-0 bg-black/35 opacity-0 group-hover:opacity-100 transition flex items-center justify-center text-white">
-                <Maximize2 :size="16" />
-              </div>
+          <!-- Preview state -->
+          <div v-if="imagePreview" class="relative rounded-lg border border-slate-200 overflow-hidden h-[90px] bg-slate-50">
+            <img :src="imagePreview" alt="Preview" class="w-full h-full object-contain" />
+            <div class="absolute inset-0 bg-black/40 opacity-0 hover:opacity-100 transition flex items-center justify-center gap-2">
+              <button type="button" @click="showPreviewLightbox = true" class="p-1.5 bg-white/90 rounded-lg text-slate-700 hover:bg-white">
+                <Maximize2 :size="14" />
+              </button>
+              <button type="button" @click="triggerFileInput" class="p-1.5 bg-white/90 rounded-lg text-slate-700 hover:bg-white">
+                <Camera :size="14" />
+              </button>
+              <button v-if="newSelectedFile" type="button" @click="cancelNewImage" class="p-1.5 bg-white/90 rounded-lg text-red-500 hover:bg-white">
+                <RotateCcw :size="14" />
+              </button>
             </div>
-
-            <!-- Details & Actions -->
-            <div class="min-w-0 flex-1 space-y-1.5">
-              <!-- Sub-state A: New file selected -->
-              <template v-if="newSelectedFile">
-                <div class="flex items-center gap-2">
-                  <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-100 text-blue-800">
-                    <FileCheck :size="12" />
-                    File Baru Dipilih
-                  </span>
-                  <span class="text-xs text-slate-400 font-mono">
-                    {{ formatFileSize(newSelectedFile.size) }}
-                  </span>
-                </div>
-                <p class="text-xs font-semibold text-slate-800 truncate">
-                  {{ newSelectedFile.name }}
-                </p>
-                <div class="flex flex-wrap items-center gap-2 pt-1">
-                  <button
-                    type="button"
-                    @click="triggerFileInput"
-                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-medium text-slate-700 hover:bg-slate-100 active:scale-95 transition shadow-2xs"
-                  >
-                    <Camera :size="13" />
-                    <span>Ganti File Lain</span>
-                  </button>
-                  <button
-                    type="button"
-                    @click="cancelNewImage"
-                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-red-200 text-xs font-medium text-red-600 hover:bg-red-50 active:scale-95 transition shadow-2xs"
-                  >
-                    <RotateCcw :size="13" />
-                    <span>{{ existingImageUrl ? 'Batal Ganti (Gunakan Foto Semula)' : 'Hapus Foto' }}</span>
-                  </button>
-                </div>
-              </template>
-
-              <!-- Sub-state B: Existing image from database (Edit mode) -->
-              <template v-else>
-                <div class="flex items-center gap-2">
-                  <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">
-                    <CheckCircle2 :size="12" />
-                    Foto Aktif Terpasang
-                  </span>
-                </div>
-                <p class="text-xs text-slate-500">
-                  Foto produk saat ini sudah tersimpan. Klik tombol di bawah jika ingin menggantinya dengan foto baru.
-                </p>
-                <div class="pt-1">
-                  <button
-                    type="button"
-                    @click="triggerFileInput"
-                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-medium text-blue-700 hover:bg-blue-50 active:scale-95 transition shadow-2xs"
-                  >
-                    <Camera :size="14" />
-                    <span>Ganti Foto Produk</span>
-                  </button>
-                </div>
-              </template>
+            <!-- New file badge -->
+            <div v-if="newSelectedFile" class="absolute top-1 left-1">
+              <span class="inline-flex items-center gap-1 rounded-full bg-green-500 px-1.5 py-0.5 text-[10px] font-semibold text-white">
+                <FileCheck :size="10" /> Baru
+              </span>
             </div>
           </div>
 
-          <!-- Case 2: No image selected or available (Clean dropzone) -->
+          <!-- Dropzone state -->
           <div
             v-else
             @click="triggerFileInput"
             @dragover.prevent="isDragging = true"
-            @dragleave.prevent="isDragging = false"
+            @dragleave="isDragging = false"
             @drop.prevent="handleDrop"
-            class="flex flex-col items-center justify-center p-5 rounded-xl border-2 border-dashed transition cursor-pointer text-center group"
-            :class="isDragging ? 'border-blue-500 bg-blue-50/50' : 'border-slate-300 hover:border-blue-400 bg-slate-50/50 hover:bg-blue-50/20'"
+            class="h-[90px] rounded-lg border-2 border-dashed flex flex-col items-center justify-center cursor-pointer transition gap-1"
+            :class="isDragging ? 'border-blue-400 bg-blue-50' : 'border-slate-300 bg-slate-50 hover:border-blue-400 hover:bg-blue-50/50'"
           >
-            <div class="h-10 w-10 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center mb-2 group-hover:scale-110 transition">
-              <Upload :size="18" />
-            </div>
-            <p class="text-xs font-semibold text-slate-700 group-hover:text-blue-600 transition">
-              Klik untuk pilih foto produk, atau seret gambar ke sini
-            </p>
-            <p class="text-[11px] text-slate-400 mt-0.5">
-              PNG, JPG, JPEG, atau WEBP (Maksimal 2 MB)
-            </p>
+            <Upload :size="18" class="text-slate-400" />
+            <span class="text-[11px] text-slate-500 text-center leading-tight px-1">Klik atau seret foto di sini</span>
           </div>
 
-          <span v-if="errors.image" class="block text-xs text-red-500 mt-1">
-            {{ errors.image[0] }}
-          </span>
+          <!-- Error -->
+          <p v-if="errors.image" class="mt-1 text-[11px] text-red-500">{{ errors.image[0] }}</p>
+
+          <!-- File info -->
+          <div v-if="newSelectedFile" class="mt-1 flex items-center gap-1 text-[11px] text-slate-500">
+            <ImageIcon :size="11" />
+            <span class="truncate max-w-[120px]">{{ newSelectedFile.name }}</span>
+            <span class="shrink-0">({{ formatFileSize(newSelectedFile.size) }})</span>
+          </div>
+          <p v-else class="mt-1 text-[11px] text-slate-400">PNG, JPG, JPEG, WEBP · maks 2MB</p>
         </div>
       </div>
 
-      <!-- Deskripsi -->
-      <div>
-        <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">
-          Deskripsi
-        </label>
-        <textarea
-          v-model="form.description"
-          rows="3"
-          placeholder="Catatan atau spesifikasi ringkas produk..."
-          class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-blue-500 transition"
-        ></textarea>
-      </div>
+      <!-- Info -->
+      <p class="text-[11px] text-amber-600 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5">
+        💡 Stok awal otomatis <strong>0</strong>. Tambah stok melalui halaman <strong>Stock In</strong>.
+      </p>
 
-      <div class="rounded-lg bg-blue-50 p-2.5 text-xs text-blue-700">
-        💡 <strong>Info:</strong> Stok produk awal otomatis bernilai <strong>0</strong> sesuai aturan sistem. Penambahan stok hanya dilakukan melalui transaksi <strong>Stock In</strong>.
-      </div>
-
-      <!-- Action Buttons -->
-      <div class="flex justify-end gap-3 pt-3 border-t border-slate-100">
+      <!-- Actions -->
+      <div class="flex justify-end gap-2 pt-1 border-t border-slate-100">
         <button
           type="button"
-          :disabled="loading"
           @click="emit('close')"
-          class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 transition"
+          class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50 transition active:scale-95"
         >
           Batal
         </button>
         <button
           type="submit"
           :disabled="loading"
-          class="rounded-lg bg-blue-600 px-5 py-2 text-sm font-medium text-white hover:bg-blue-700 transition disabled:opacity-50"
+          class="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-5 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60 transition active:scale-95"
         >
+          <span v-if="loading" class="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent"></span>
           {{ loading ? 'Menyimpan...' : (isEdit ? 'Simpan Perubahan' : 'Tambah Produk') }}
         </button>
       </div>
     </form>
   </AppModal>
-
-  <!-- Lightbox Modal for Photo Preview inside Form -->
-  <ImageLightboxModal
-    v-if="showPreviewLightbox && imagePreview"
-    :src="imagePreview"
-    :title="form.name || 'Pratinjau Foto Produk'"
-    :subtitle="newSelectedFile ? `${newSelectedFile.name} (${formatFileSize(newSelectedFile.size)})` : (form.code || 'Foto Tersimpan')"
-    @close="showPreviewLightbox = false"
-  />
 </template>

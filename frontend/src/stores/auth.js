@@ -26,11 +26,17 @@ export function useAuth() {
         localStorage.removeItem('user')
     }
 
+    const updateUser = (newUser) => {
+        user.value = { ...user.value, ...newUser }
+        localStorage.setItem('user', JSON.stringify(user.value))
+    }
+
     return {
         token,
         user,
         isAuthenticated,
         setAuth,
         logout,
+        updateUser,
     }
 }

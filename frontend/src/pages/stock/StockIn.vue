@@ -7,15 +7,17 @@ import { stockIn } from '../../services/stockService'
 import { formatCurrency } from '../../utils/formatCurrency'
 import LoadingSpinner from '../../components/common/LoadingSpinner.vue'
 import AppModal from '../../components/common/AppModal.vue'
+import ToastNotification from '../../components/common/ToastNotification.vue'
+import ReceiptModal from '../../components/common/ReceiptModal.vue'
 import {
   PackagePlus,
   Search,
-  CheckCircle2,
-  AlertCircle,
   Plus,
   Sparkles,
   ArrowDownToLine,
   Filter,
+  Receipt,
+  CheckCircle2,
 } from 'lucide-vue-next'
 
 const mode = ref('existing') // 'existing' | 'new'
@@ -26,8 +28,6 @@ const brands = ref([])
 
 const loading = ref(false)
 const submitting = ref(false)
-const successMessage = ref('')
-const errorMessage = ref('')
 
 // Search & Combobox states for existing product
 const searchQuery = ref('')
@@ -183,19 +183,32 @@ const handleQuickCreateBrand = async () => {
   }
 }
 
+// Toast & Receipt state
+const showToast = ref(false)
+const toastType = ref('success')
+const toastTitle = ref('')
+const toastMessage = ref('')
+const showReceipt = ref(false)
+const lastTransaction = ref(null)
+
+const openToast = (type, title, message) => {
+  toastType.value = type
+  toastTitle.value = title
+  toastMessage.value = message
+  showToast.value = true
+}
+
 // Submit Stock In for Existing Product
 const handleExistingSubmit = async () => {
   if (!formExisting.product_id) {
-    errorMessage.value = 'Silakan cari dan pilih produk terlebih dahulu.'
+    openToast('error', 'Produk Belum Dipilih', 'Silakan cari dan pilih produk terlebih dahulu.')
     return
   }
 
   submitting.value = true
-  successMessage.value = ''
-  errorMessage.value = ''
 
   try {
-    await stockIn({
+    const res = await stockIn({
       product_id: formExisting.product_id,
       quantity: formExisting.quantity,
       purchase_price: formExisting.purchase_price,
@@ -204,13 +217,32 @@ const handleExistingSubmit = async () => {
       description: formExisting.description,
     })
 
-    successMessage.value = `Berhasil menambahkan ${formExisting.quantity} ${selectedProduct.value?.unit || 'unit'} ke stok ${selectedProduct.value?.name}!`
+    const txId = res?.data?.data?.id || Date.now()
+    lastTransaction.value = {
+      type: 'IN',
+      transactionId: txId,
+      productName: selectedProduct.value?.name,
+      productCode: selectedProduct.value?.code,
+      brand: selectedProduct.value?.brand?.name,
+      category: selectedProduct.value?.category?.name,
+      quantity: formExisting.quantity,
+      unit: selectedProduct.value?.unit || 'unit',
+      purchasePrice: formExisting.purchase_price,
+      sellingPrice: formExisting.selling_price,
+      date: formExisting.transaction_date,
+      description: formExisting.description,
+      adminName: '-',
+    }
+
+    openToast('success', 'Stock In Berhasil!',
+      `${formExisting.quantity} ${selectedProduct.value?.unit || 'unit'} "${selectedProduct.value?.name}" berhasil ditambahkan ke stok.`)
+
     formExisting.quantity = 1
     formExisting.description = ''
     clearSelectedProduct()
     await loadMasterData()
   } catch (err) {
-    errorMessage.value = err.response?.data?.message || 'Gagal mencatat Stock In.'
+    openToast('error', 'Gagal!', err.response?.data?.message || 'Gagal mencatat Stock In.')
   } finally {
     submitting.value = false
   }
@@ -219,8 +251,6 @@ const handleExistingSubmit = async () => {
 // Submit Stock In for New Product
 const handleNewProductSubmit = async () => {
   submitting.value = true
-  successMessage.value = ''
-  errorMessage.value = ''
 
   try {
     // 1. Create Product first (stock default 0)
@@ -241,7 +271,7 @@ const handleNewProductSubmit = async () => {
     const createdProduct = createdRes.data.data
 
     // 2. Perform initial Stock In transaction
-    await stockIn({
+    const res2 = await stockIn({
       product_id: createdProduct.id,
       quantity: formNew.quantity,
       purchase_price: formNew.purchase_price,
@@ -250,7 +280,25 @@ const handleNewProductSubmit = async () => {
       description: `Stok awal produk baru: ${formNew.description || '-'}`,
     })
 
-    successMessage.value = `Produk baru "${createdProduct.name}" berhasil dibuat dan stok awal sebanyak ${formNew.quantity} ${createdProduct.unit} berhasil dicatat!`
+    const txId = res2?.data?.data?.id || Date.now()
+    lastTransaction.value = {
+      type: 'IN',
+      transactionId: txId,
+      productName: createdProduct.name,
+      productCode: createdProduct.code,
+      brand: createdProduct.brand?.name,
+      category: createdProduct.category?.name,
+      quantity: formNew.quantity,
+      unit: createdProduct.unit || 'unit',
+      purchasePrice: formNew.purchase_price,
+      sellingPrice: formNew.selling_price,
+      date: formNew.transaction_date,
+      description: formNew.description,
+      adminName: '-',
+    }
+
+    openToast('success', 'Produk Baru Berhasil Dibuat!',
+      `"${createdProduct.name}" berhasil dibuat dengan stok awal ${formNew.quantity} ${createdProduct.unit}.`)
 
     // Reset Form
     formNew.code = ''
@@ -265,7 +313,7 @@ const handleNewProductSubmit = async () => {
 
     await loadMasterData()
   } catch (err) {
-    errorMessage.value = err.response?.data?.message || 'Gagal membuat produk dan stok baru.'
+    openToast('error', 'Gagal!', err.response?.data?.message || 'Gagal membuat produk dan stok baru.')
   } finally {
     submitting.value = false
   }
@@ -277,7 +325,40 @@ onMounted(() => {
 </script>
 
 <template>
+  <!-- Toast Notification -->
+  <ToastNotification
+    :show="showToast"
+    :type="toastType"
+    :title="toastTitle"
+    :message="toastMessage"
+    @close="showToast = false"
+  />
+
+  <!-- Receipt Modal -->
+  <ReceiptModal
+    :show="showReceipt"
+    :transaction="lastTransaction"
+    @close="showReceipt = false"
+  />
+
   <div class="max-w-3xl mx-auto space-y-6">
+
+    <!-- Tombol lihat struk terakhir (muncul setelah sukses) -->
+    <div
+      v-if="lastTransaction"
+      class="flex items-center gap-3 rounded-2xl bg-emerald-50 border border-emerald-200 p-4"
+    >
+      <CheckCircle2 class="text-emerald-600 shrink-0" :size="20" />
+      <p class="text-sm text-emerald-800 font-semibold flex-1">Transaksi terakhir berhasil dicatat!</p>
+      <button
+        @click="showReceipt = true"
+        class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-700 transition"
+      >
+        <Receipt :size="14" />
+        Lihat Struk
+      </button>
+    </div>
+
     <!-- Header -->
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
       <div>
@@ -312,22 +393,7 @@ onMounted(() => {
       </div>
     </div>
 
-    <!-- Alert Messages -->
-    <div v-if="successMessage" class="flex items-start gap-3 rounded-2xl bg-emerald-50 p-4 text-sm text-emerald-800 border border-emerald-200 shadow-xs">
-      <CheckCircle2 class="text-emerald-600 shrink-0 mt-0.5" :size="20" />
-      <div>
-        <p class="font-semibold">Sukses!</p>
-        <p>{{ successMessage }}</p>
-      </div>
-    </div>
 
-    <div v-if="errorMessage" class="flex items-start gap-3 rounded-2xl bg-red-50 p-4 text-sm text-red-700 border border-red-200 shadow-xs">
-      <AlertCircle class="text-red-600 shrink-0 mt-0.5" :size="20" />
-      <div>
-        <p class="font-semibold">Perhatian</p>
-        <p>{{ errorMessage }}</p>
-      </div>
-    </div>
 
     <!-- TAB 1: STOCK IN PRODUK YANG SUDAH ADA -->
     <div v-if="mode === 'existing'" class="rounded-2xl border border-slate-200 bg-white p-5 sm:p-7 shadow-xs space-y-6">

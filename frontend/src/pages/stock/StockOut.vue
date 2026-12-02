@@ -6,12 +6,14 @@ import { getBrands } from '../../services/brandService'
 import { stockOut } from '../../services/stockService'
 import { formatCurrency } from '../../utils/formatCurrency'
 import LoadingSpinner from '../../components/common/LoadingSpinner.vue'
+import ToastNotification from '../../components/common/ToastNotification.vue'
+import ReceiptModal from '../../components/common/ReceiptModal.vue'
 import {
   ArrowUpFromLine,
   Search,
-  CheckCircle2,
-  AlertCircle,
   TrendingUp,
+  Receipt,
+  CheckCircle2,
 } from 'lucide-vue-next'
 
 const products = ref([])
@@ -20,8 +22,20 @@ const brands = ref([])
 
 const loading = ref(false)
 const submitting = ref(false)
-const successMessage = ref('')
-const errorMessage = ref('')
+
+const showToast = ref(false)
+const toastType = ref('success')
+const toastTitle = ref('')
+const toastMessage = ref('')
+const showReceipt = ref(false)
+const lastTransaction = ref(null)
+
+const openToast = (type, title, message) => {
+  toastType.value = type
+  toastTitle.value = title
+  toastMessage.value = message
+  showToast.value = true
+}
 
 const searchQuery = ref('')
 const selectedCategoryFilter = ref('')
@@ -106,21 +120,19 @@ const estimatedProfit = computed(() => {
 
 const handleSubmit = async () => {
   if (!selectedProduct.value) {
-    errorMessage.value = 'Silakan pilih produk terlebih dahulu.'
+    openToast('error', 'Produk Belum Dipilih', 'Silakan pilih produk terlebih dahulu.')
     return
   }
 
   if (form.quantity > selectedProduct.value.stock) {
-    errorMessage.value = `Stok tidak mencukupi. Stok saat ini hanya ${selectedProduct.value.stock} ${selectedProduct.value.unit}.`
+    openToast('error', 'Stok Tidak Mencukupi', `Stok saat ini hanya ${selectedProduct.value.stock} ${selectedProduct.value.unit}.`)
     return
   }
 
   submitting.value = true
-  successMessage.value = ''
-  errorMessage.value = ''
 
   try {
-    await stockOut({
+    const res = await stockOut({
       product_id: form.product_id,
       quantity: form.quantity,
       selling_price: form.selling_price,
@@ -128,13 +140,32 @@ const handleSubmit = async () => {
       description: form.description,
     })
 
-    successMessage.value = `Berhasil mencatat pengeluaran ${form.quantity} ${selectedProduct.value.unit} untuk "${selectedProduct.value.name}"!`
+    const txId = res?.data?.data?.id || Date.now()
+    lastTransaction.value = {
+      type: 'OUT',
+      transactionId: txId,
+      productName: selectedProduct.value?.name,
+      productCode: selectedProduct.value?.code,
+      brand: selectedProduct.value?.brand?.name,
+      category: selectedProduct.value?.category?.name,
+      quantity: form.quantity,
+      unit: selectedProduct.value?.unit || 'unit',
+      purchasePrice: selectedProduct.value?.purchase_price,
+      sellingPrice: form.selling_price,
+      date: form.transaction_date,
+      description: form.description,
+      adminName: '-',
+    }
+
+    openToast('success', 'Stock Out Berhasil!',
+      `${form.quantity} ${selectedProduct.value.unit} "${selectedProduct.value.name}" berhasil dikeluarkan dari stok.`)
+
     form.quantity = 1
     form.description = ''
     clearSelectedProduct()
     await fetchProductsAndMetadata()
   } catch (err) {
-    errorMessage.value = err.response?.data?.message || 'Gagal mengeluarkan stok.'
+    openToast('error', 'Gagal!', err.response?.data?.message || 'Gagal mengeluarkan stok.')
   } finally {
     submitting.value = false
   }
@@ -146,7 +177,40 @@ onMounted(() => {
 </script>
 
 <template>
+  <!-- Toast Notification -->
+  <ToastNotification
+    :show="showToast"
+    :type="toastType"
+    :title="toastTitle"
+    :message="toastMessage"
+    @close="showToast = false"
+  />
+
+  <!-- Receipt Modal -->
+  <ReceiptModal
+    :show="showReceipt"
+    :transaction="lastTransaction"
+    @close="showReceipt = false"
+  />
+
   <div class="max-w-2xl mx-auto space-y-6">
+
+    <!-- Tombol lihat struk terakhir -->
+    <div
+      v-if="lastTransaction"
+      class="flex items-center gap-3 rounded-2xl bg-emerald-50 border border-emerald-200 p-4"
+    >
+      <CheckCircle2 class="text-emerald-600 shrink-0" :size="20" />
+      <p class="text-sm text-emerald-800 font-semibold flex-1">Transaksi terakhir berhasil dicatat!</p>
+      <button
+        @click="showReceipt = true"
+        class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-700 transition"
+      >
+        <Receipt :size="14" />
+        Lihat Struk
+      </button>
+    </div>
+
     <!-- Header -->
     <div>
       <h1 class="text-xl sm:text-2xl font-bold text-slate-800 flex items-center gap-2">
@@ -158,22 +222,7 @@ onMounted(() => {
       </p>
     </div>
 
-    <!-- Alert Messages -->
-    <div v-if="successMessage" class="flex items-start gap-3 rounded-2xl bg-emerald-50 p-4 text-sm text-emerald-800 border border-emerald-200 shadow-xs">
-      <CheckCircle2 class="text-emerald-600 shrink-0 mt-0.5" :size="20" />
-      <div>
-        <p class="font-semibold">Transaksi Berhasil</p>
-        <p>{{ successMessage }}</p>
-      </div>
-    </div>
 
-    <div v-if="errorMessage" class="flex items-start gap-3 rounded-2xl bg-red-50 p-4 text-sm text-red-700 border border-red-200 shadow-xs">
-      <AlertCircle class="text-red-600 shrink-0 mt-0.5" :size="20" />
-      <div>
-        <p class="font-semibold">Validasi Stok</p>
-        <p>{{ errorMessage }}</p>
-      </div>
-    </div>
 
     <!-- Main Card -->
     <div class="rounded-2xl border border-slate-200 bg-white p-5 sm:p-7 shadow-xs space-y-6">

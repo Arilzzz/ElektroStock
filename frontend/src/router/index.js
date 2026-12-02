@@ -58,6 +58,11 @@ const routes = [
         name: 'reports',
         component: () => import('../pages/reports/Reports.vue'),
       },
+      {
+        path: 'profile',
+        name: 'profile',
+        component: () => import('../pages/profile/Profile.vue'),
+      },
     ],
   },
   {

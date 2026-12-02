@@ -6,7 +6,13 @@ import { getBrands } from '../../services/brandService'
 import { formatCurrency } from '../../utils/formatCurrency'
 import { formatDate } from '../../utils/formatDate'
 import LoadingSpinner from '../../components/common/LoadingSpinner.vue'
-import { Search, RotateCcw, BarChart3, ArrowDownRight, ArrowUpRight } from 'lucide-vue-next'
+import { clearCacheByPrefix } from '../../utils/cache'
+import { Search, RotateCcw, BarChart3, ArrowDownRight, ArrowUpRight, RefreshCw } from 'lucide-vue-next'
+
+const hardRefresh = async () => {
+  clearCacheByPrefix('report:')
+  await loadActiveReport()
+}
 
 const activeTab = ref('stock') // 'stock' | 'transactions' | 'profit'
 const loading = ref(false)

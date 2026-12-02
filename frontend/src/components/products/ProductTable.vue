@@ -110,7 +110,7 @@ const getStatus = (product) => {
 
             <!-- Kategori -->
             <td class="px-4 py-3.5 text-slate-600">
-              <span class="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">
+              <span class="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700 whitespace-nowrap">
                 {{ product.category?.name ?? '-' }}
               </span>
             </td>
