@@ -8,6 +8,7 @@ import {
 } from '../../services/brandService'
 import LoadingSpinner from '../../components/common/LoadingSpinner.vue'
 import AppModal from '../../components/common/AppModal.vue'
+import { getCache, hasValidCache } from '../../utils/cache'
 import { Warehouse, Plus, Search } from 'lucide-vue-next'
 
 const brands = ref([])
@@ -25,12 +26,18 @@ const form = reactive({
   description: '',
 })
 
+const cachedBrands = getCache('brands')
+if (cachedBrands) brands.value = cachedBrands
+
 const fetchBrands = async () => {
-  loading.value = true
+  if (!hasValidCache('brands')) {
+    loading.value = true
+  }
   error.value = ''
   try {
     const res = await getBrands()
     brands.value = res.data.data || []
+    updateFiltered()
   } catch (err) {
     error.value = err.response?.data?.message || 'Gagal mengambil data brand.'
   } finally {

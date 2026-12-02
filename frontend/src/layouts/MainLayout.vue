@@ -20,12 +20,7 @@ import {
 import { useRouter, useRoute } from 'vue-router'
 import { useAuth } from '../stores/auth'
 import { logout as apiLogout } from '../services/authService'
-import { getCategories } from '../services/categoryService'
-import { getBrands } from '../services/brandService'
-import { getDashboard } from '../services/dashboardService'
-import { getStockHistory } from '../services/stockService'
-import { getStockReport, getTransactionReport } from '../services/reportService'
-import { getProducts } from '../services/productService'
+import { prefetchAllAppData } from '../services/prefetchService'
 import { getProductImageUrl } from '../utils/productImage'
 import logoImg from '../assets/logo-lems.png'
 
@@ -93,22 +88,9 @@ const handleLogout = async () => {
   }
 }
 
-// Prefetch data umum ke cache saat app pertama kali load
-// sehingga halaman lain tidak perlu load dari API lagi
-onMounted(async () => {
-  try {
-    await Promise.all([
-      getCategories(),
-      getBrands(),
-      getDashboard(),
-      getProducts(),
-      getStockHistory({}),
-      getStockReport({}),
-      getTransactionReport({}),
-    ])
-  } catch (e) {
-    // prefetch gagal tidak masalah, komponen masing-masing akan handle sendiri
-  }
+// Prefetch seluruh data inti ke cache (ter-deduplikasi jika sudah dipicu dari Login/Dashboard)
+onMounted(() => {
+  prefetchAllAppData()
 })
 
 const navLinks = [

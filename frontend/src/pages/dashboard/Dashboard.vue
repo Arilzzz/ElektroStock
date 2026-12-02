@@ -2,6 +2,8 @@
 import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { getDashboard } from '../../services/dashboardService'
+import { isCoreCacheReady, prefetchAllAppData } from '../../services/prefetchService'
+import { clearCache, getCache, hasValidCache } from '../../utils/cache'
 import { formatCurrency } from '../../utils/formatCurrency'
 import { formatDate } from '../../utils/formatDate'
 import LoadingSpinner from '../../components/common/LoadingSpinner.vue'
@@ -25,13 +27,12 @@ import {
   ShieldCheck,
   BookOpen,
 } from 'lucide-vue-next'
-import { clearCache } from '../../utils/cache'
 
 const router = useRouter()
-const loading = ref(true)
+const loading = ref(!(hasValidCache('dashboard') && isCoreCacheReady()))
 const refreshing = ref(false)
 const errorMessage = ref('')
-const dashboard = ref(null)
+const dashboard = ref(getCache('dashboard'))
 
 // Pagination: Stok Rendah (5 per page)
 const stockPage = ref(1)
@@ -63,17 +64,23 @@ const pagedTransactions = computed(() => {
 })
 
 const loadDashboardData = async (forceRefresh = false) => {
+  const allReady = !forceRefresh && hasValidCache('dashboard') && isCoreCacheReady()
   if (forceRefresh) {
     clearCache('dashboard')
     refreshing.value = true
-  } else {
+  } else if (!allReady) {
     loading.value = true
   }
   errorMessage.value = ''
   stockPage.value = 1
   txPage.value = 1
   try {
-    const res = await getDashboard()
+    // Pastikan dashboard dan seluruh data inti (kategori, brand, produk, riwayat, laporan)
+    // selesai diload paralel sebelum dashboard dianggap siap.
+    const [res] = await Promise.all([
+      getDashboard(forceRefresh),
+      prefetchAllAppData({ force: forceRefresh }),
+    ])
     dashboard.value = res.data.data
   } catch (err) {
     errorMessage.value = err.response?.data?.message || 'Gagal memuat data dashboard.'

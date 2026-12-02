@@ -27,8 +27,8 @@ export const getProductImageUrl = (imageOrProduct) => {
   }
 
   // Base URL backend Laravel
-  const apiBase = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000/api'
-  const backendBase = apiBase.replace(/\/api\/?$/, '')
+  const apiBase = (import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000/api').trim()
+  const backendBase = apiBase.replace(/(\/api)+\/?$/i, '')
 
   // Hapus awalan '/' atau '/storage/' ganda jika ada
   const cleanPath = path.replace(/^\/?(storage\/)?/, '')

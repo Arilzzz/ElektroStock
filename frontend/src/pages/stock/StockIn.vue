@@ -4,6 +4,8 @@ import { getProducts, createProduct } from '../../services/productService'
 import { getCategories, createCategory } from '../../services/categoryService'
 import { getBrands, createBrand } from '../../services/brandService'
 import { stockIn } from '../../services/stockService'
+import { prefetchAllAppData } from '../../services/prefetchService'
+import { getCache, hasValidCache } from '../../utils/cache'
 import { formatCurrency } from '../../utils/formatCurrency'
 import LoadingSpinner from '../../components/common/LoadingSpinner.vue'
 import AppModal from '../../components/common/AppModal.vue'
@@ -73,9 +75,28 @@ const quickBrandName = ref('')
 const quickBrandDesc = ref('')
 const quickBrandLoading = ref(false)
 
+const initCachedMasterData = () => {
+  const cachedProds = getCache('products:{}')
+  const cachedCats = getCache('categories')
+  const cachedBrands = getCache('brands')
+  if (cachedProds) {
+    products.value = Array.isArray(cachedProds) ? cachedProds : (cachedProds?.data || [])
+  }
+  if (cachedCats) categories.value = cachedCats
+  if (cachedBrands) brands.value = cachedBrands
+}
+
+initCachedMasterData()
+
 // Load Data
 const loadMasterData = async () => {
-  loading.value = true
+  const allCached =
+    hasValidCache('products:{}') &&
+    hasValidCache('categories') &&
+    hasValidCache('brands')
+  if (!allCached) {
+    loading.value = true
+  }
   try {
     const [prodsRes, catsRes, brandsRes] = await Promise.all([
       getProducts(),
@@ -241,6 +262,7 @@ const handleExistingSubmit = async () => {
     formExisting.description = ''
     clearSelectedProduct()
     await loadMasterData()
+    prefetchAllAppData()
   } catch (err) {
     openToast('error', 'Gagal!', err.response?.data?.message || 'Gagal mencatat Stock In.')
   } finally {
@@ -312,6 +334,7 @@ const handleNewProductSubmit = async () => {
     formNew.description = ''
 
     await loadMasterData()
+    prefetchAllAppData()
   } catch (err) {
     openToast('error', 'Gagal!', err.response?.data?.message || 'Gagal membuat produk dan stok baru.')
   } finally {

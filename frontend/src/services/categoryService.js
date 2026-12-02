@@ -1,35 +1,46 @@
 import api from './api'
-import { getCache, setCache, clearAllCache } from '@/utils/cache'
+import { clearCache, clearCacheByPrefix, fetchWithCache } from '@/utils/cache'
 
 const CACHE_TTL = 10 * 60 // 10 menit
 
-export const getCategories = async () => {
-  const cacheKey = 'categories'
-  const cached = getCache(cacheKey)
-  if (cached) return { data: { data: cached } }
-  const res = await api.get('/categories')
-  const sorted = (res.data.data || []).sort((a, b) =>
-    (a.name || '').toLowerCase().localeCompare((b.name || '').toLowerCase())
+export const getCategories = async (force = false) => {
+  const data = await fetchWithCache(
+    'categories',
+    CACHE_TTL,
+    async () => {
+      const res = await api.get('/categories')
+      return (res.data.data || []).sort((a, b) =>
+        (a.name || '').toLowerCase().localeCompare((b.name || '').toLowerCase())
+      )
+    },
+    { force }
   )
-  setCache(cacheKey, sorted, CACHE_TTL)
-  return { data: { data: sorted } }
+  return { data: { data } }
 }
 
 export const getCategory = (id) => {
   return api.get(`/categories/${id}`)
 }
 
+const invalidateCategoryRelatedCache = () => {
+  clearCache('categories')
+  clearCache('dashboard')
+  clearCacheByPrefix('products:')
+  clearCacheByPrefix('product:')
+  clearCacheByPrefix('report:')
+}
+
 export const createCategory = (data) => {
-  clearAllCache()
+  invalidateCategoryRelatedCache()
   return api.post('/categories', data)
 }
 
 export const updateCategory = (id, data) => {
-  clearAllCache()
+  invalidateCategoryRelatedCache()
   return api.put(`/categories/${id}`, data)
 }
 
 export const deleteCategory = (id) => {
-  clearAllCache()
+  invalidateCategoryRelatedCache()
   return api.delete(`/categories/${id}`)
 }

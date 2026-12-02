@@ -11,6 +11,8 @@ import { getProducts } from '../../services/productService'
 import { getCategories } from '../../services/categoryService'
 import { getBrands } from '../../services/brandService'
 import { deleteProduct } from '../../services/productService'
+import { prefetchAllAppData } from '../../services/prefetchService'
+import { getCache, hasValidCache } from '../../utils/cache'
 
 const products = ref([])
 const categories = ref([])
@@ -30,8 +32,23 @@ const showDelete = ref(false)
 
 const selectedProduct = ref(null)
 
+const cachedProds = getCache('products:{}')
+const cachedCats = getCache('categories')
+const cachedBrands = getCache('brands')
+if (cachedProds) {
+  products.value = Array.isArray(cachedProds) ? cachedProds : (cachedProds?.data || [])
+}
+if (cachedCats) categories.value = cachedCats
+if (cachedBrands) brands.value = cachedBrands
+
 const loadData = async () => {
-  loading.value = true
+  const allCached =
+    hasValidCache('products:{}') &&
+    hasValidCache('categories') &&
+    hasValidCache('brands')
+  if (!allCached) {
+    loading.value = true
+  }
   errorMessage.value = ''
   try {
     const [productsResponse, categoriesResponse, brandsResponse] = await Promise.all([
@@ -76,12 +93,13 @@ const closeForm = () => { showForm.value = false }
 const closeDetail = () => { showDetail.value = false }
 const closeDelete = () => { showDelete.value = false }
 
-const handleSaved = async () => { closeForm(); await loadData() }
+const handleSaved = async () => { closeForm(); await loadData(); prefetchAllAppData() }
 const handleDelete = async () => {
   try {
     await deleteProduct(selectedProduct.value.id)
     closeDelete()
     await loadData()
+    prefetchAllAppData()
   } catch (error) {
     console.error(error)
   }

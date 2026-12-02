@@ -7,12 +7,12 @@ import { formatCurrency } from '../../utils/formatCurrency'
 import { formatDate } from '../../utils/formatDate'
 import LoadingSpinner from '../../components/common/LoadingSpinner.vue'
 import ReceiptModal from '../../components/common/ReceiptModal.vue'
-import { clearCacheByPrefix } from '../../utils/cache'
+import { buildCacheKey, clearCacheByPrefix, getCache, hasValidCache } from '../../utils/cache'
 import { Search, RotateCcw, ArrowDownRight, ArrowUpRight, Receipt, RefreshCw } from 'lucide-vue-next'
 
 const hardRefresh = async () => {
   clearCacheByPrefix('stockHistory:')
-  await fetchHistory()
+  await fetchHistory(true)
 }
 
 const transactions = ref([])
@@ -32,17 +32,35 @@ const filters = reactive({
 
 let debounceTimeout = null
 
-const fetchHistory = async () => {
-  loading.value = true
+const buildParams = () => {
+  const params = {}
+  if (filters.search) params.search = filters.search
+  if (filters.category_id) params.category_id = filters.category_id
+  if (filters.brand_id) params.brand_id = filters.brand_id
+  if (filters.type) params.type = filters.type
+  return params
+}
+
+// Hydrate langsung dari cache agar tidak ada kedipan loading saat masuk halaman
+const cachedCats = getCache('categories')
+const cachedBrands = getCache('brands')
+const cachedTx = getCache('stockHistory:{}')
+if (cachedCats) categories.value = cachedCats
+if (cachedBrands) brands.value = cachedBrands
+if (cachedTx) {
+  transactions.value = Array.isArray(cachedTx) ? cachedTx : (cachedTx?.data || [])
+}
+
+const fetchHistory = async (force = false) => {
+  const isForce = force === true
+  const params = buildParams()
+  const cacheKey = buildCacheKey('stockHistory', params)
+  if (isForce || !hasValidCache(cacheKey)) {
+    loading.value = true
+  }
   error.value = ''
   try {
-    const params = {}
-    if (filters.search) params.search = filters.search
-    if (filters.category_id) params.category_id = filters.category_id
-    if (filters.brand_id) params.brand_id = filters.brand_id
-    if (filters.type) params.type = filters.type
-
-    const res = await getStockHistory(params)
+    const res = await getStockHistory(params, isForce)
     const data = res.data.data
     transactions.value = Array.isArray(data) ? data : (data?.data || [])
   } catch (err) {
@@ -85,17 +103,17 @@ const openReceipt = (t) => {
 }
 
 onMounted(async () => {
-  try {
-    const [catsRes, brandsRes] = await Promise.all([
-      getCategories(),
-      getBrands(),
-    ])
-    categories.value = catsRes.data.data || []
-    brands.value = brandsRes.data.data || []
-  } catch (e) {
-    console.error('Gagal load filter:', e)
+  const [, catsRes, brandsRes] = await Promise.allSettled([
+    fetchHistory(),
+    getCategories(),
+    getBrands(),
+  ])
+  if (catsRes.status === 'fulfilled') {
+    categories.value = catsRes.value.data.data || []
   }
-  await fetchHistory()
+  if (brandsRes.status === 'fulfilled') {
+    brands.value = brandsRes.value.data.data || []
+  }
 })
 </script>
 

@@ -3,6 +3,7 @@ import { ref, reactive, onMounted } from 'vue'
 import { useAuth } from '../../stores/auth'
 import { getMe, updateProfile, updatePassword } from '../../services/authService'
 import { getProductImageUrl } from '../../utils/productImage'
+import { getCache, hasValidCache } from '../../utils/cache'
 import ToastNotification from '../../components/common/ToastNotification.vue'
 import LoadingSpinner from '../../components/common/LoadingSpinner.vue'
 import {
@@ -64,11 +65,26 @@ const profileErrors = ref({})
 const passwordErrors = ref({})
 
 const loadUserData = async (force = false) => {
-  if (force) refreshing.value = true
-  else loading.value = true
+  const isForce = force === true
+  if (isForce) {
+    refreshing.value = true
+  } else if (!hasValidCache('me')) {
+    loading.value = true
+  }
 
   try {
-    const res = await getMe()
+    const cachedMe = !isForce ? getCache('me') : null
+    if (cachedMe) {
+      profileForm.name = cachedMe.name || ''
+      profileForm.email = cachedMe.email || ''
+      profileForm.phone = cachedMe.phone || ''
+      profileForm.role = cachedMe.role || 'Admin'
+      profileForm.address = cachedMe.address || ''
+      avatarPreview.value = cachedMe.avatar ? getProductImageUrl(cachedMe.avatar) : null
+      profileForm.avatar = null
+    }
+
+    const res = await getMe(isForce)
     const userData = res.data.data || res.data
     updateUser(userData)
 

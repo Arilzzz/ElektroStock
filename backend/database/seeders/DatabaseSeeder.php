@@ -36,7 +36,7 @@ class DatabaseSeeder extends Seeder
         $user1 = User::updateOrCreate(
             ['email' => 'admin@lilikelektronik.test'],
             [
-                'id' => 2,
+                'id' => 1,
                 'name' => 'Admin Lilik Elektronik',
                 'password' => Hash::make('admin12345'),
             ]

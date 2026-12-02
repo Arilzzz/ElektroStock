@@ -6,12 +6,12 @@ import { getBrands } from '../../services/brandService'
 import { formatCurrency } from '../../utils/formatCurrency'
 import { formatDate } from '../../utils/formatDate'
 import LoadingSpinner from '../../components/common/LoadingSpinner.vue'
-import { clearCacheByPrefix } from '../../utils/cache'
+import { buildCacheKey, clearCacheByPrefix, getCache, hasValidCache } from '../../utils/cache'
 import { Search, RotateCcw, BarChart3, ArrowDownRight, ArrowUpRight, RefreshCw } from 'lucide-vue-next'
 
 const hardRefresh = async () => {
   clearCacheByPrefix('report:')
-  await loadActiveReport()
+  await loadActiveReport(true)
 }
 
 const activeTab = ref('stock') // 'stock' | 'transactions' | 'profit'
@@ -46,8 +46,20 @@ const profitYear = ref(new Date().getFullYear())
 
 let debounceTimer = null
 
-const loadActiveReport = async () => {
-  loading.value = true
+// Hydrate langsung dari cache agar semua tab laporan tampil instan tanpa loading
+const cachedCats = getCache('categories')
+const cachedBrands = getCache('brands')
+const cachedStockReport = getCache('report:stock:{}')
+const cachedTransReport = getCache('report:transaction:{}')
+const cachedProfitReport = getCache(buildCacheKey('report:profit', { year: profitYear.value }))
+if (cachedCats) categories.value = cachedCats
+if (cachedBrands) brands.value = cachedBrands
+if (cachedStockReport) stockReport.value = cachedStockReport
+if (cachedTransReport) transactionReport.value = cachedTransReport
+if (cachedProfitReport) profitReport.value = cachedProfitReport
+
+const loadActiveReport = async (force = false) => {
+  const isForce = force === true
   error.value = ''
   try {
     if (activeTab.value === 'stock') {
@@ -57,7 +69,12 @@ const loadActiveReport = async () => {
       if (stockFilters.brand_id) params.brand_id = stockFilters.brand_id
       if (stockFilters.status) params.status = stockFilters.status
 
-      const res = await getStockReport(params)
+      const cacheKey = buildCacheKey('report:stock', params)
+      if (isForce || !hasValidCache(cacheKey)) {
+        loading.value = true
+      }
+
+      const res = await getStockReport(params, isForce)
       stockReport.value = res.data.data
     } else if (activeTab.value === 'transactions') {
       const params = {}
@@ -68,10 +85,21 @@ const loadActiveReport = async () => {
       if (transFilters.start_date) params.start_date = transFilters.start_date
       if (transFilters.end_date) params.end_date = transFilters.end_date
 
-      const res = await getTransactionReport(params)
+      const cacheKey = buildCacheKey('report:transaction', params)
+      if (isForce || !hasValidCache(cacheKey)) {
+        loading.value = true
+      }
+
+      const res = await getTransactionReport(params, isForce)
       transactionReport.value = res.data.data
     } else if (activeTab.value === 'profit') {
-      const res = await getProfitReport({ year: profitYear.value })
+      const params = { year: profitYear.value }
+      const cacheKey = buildCacheKey('report:profit', params)
+      if (isForce || !hasValidCache(cacheKey)) {
+        loading.value = true
+      }
+
+      const res = await getProfitReport(params, isForce)
       profitReport.value = res.data.data
     }
   } catch (err) {
@@ -112,17 +140,17 @@ const resetTransFilters = () => {
 }
 
 onMounted(async () => {
-  try {
-    const [cRes, bRes] = await Promise.all([
-      getCategories(),
-      getBrands(),
-    ])
-    categories.value = cRes.data.data || []
-    brands.value = bRes.data.data || []
-  } catch (e) {
-    console.error(e)
+  const [, cRes, bRes] = await Promise.allSettled([
+    loadActiveReport(),
+    getCategories(),
+    getBrands(),
+  ])
+  if (cRes.status === 'fulfilled') {
+    categories.value = cRes.value.data.data || []
   }
-  loadActiveReport()
+  if (bRes.status === 'fulfilled') {
+    brands.value = bRes.value.data.data || []
+  }
 })
 </script>
 

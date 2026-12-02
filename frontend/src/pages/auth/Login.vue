@@ -2,6 +2,7 @@
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { login as apiLogin } from '../../services/authService'
+import { prefetchAllAppData } from '../../services/prefetchService'
 import { useAuth } from '../../stores/auth'
 
 import logoImg from '../../assets/logo-lems.png'
@@ -31,6 +32,9 @@ const login = async () => {
       data.token,
       data.user
     )
+
+    // Mulai prefetch seluruh data inti segera setelah login berhasil
+    prefetchAllAppData()
 
     router.push('/dashboard')
   } catch (error) {

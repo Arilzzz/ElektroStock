@@ -4,6 +4,8 @@ import { getProducts } from '../../services/productService'
 import { getCategories } from '../../services/categoryService'
 import { getBrands } from '../../services/brandService'
 import { stockOut } from '../../services/stockService'
+import { prefetchAllAppData } from '../../services/prefetchService'
+import { getCache, hasValidCache } from '../../utils/cache'
 import { formatCurrency } from '../../utils/formatCurrency'
 import LoadingSpinner from '../../components/common/LoadingSpinner.vue'
 import ToastNotification from '../../components/common/ToastNotification.vue'
@@ -51,8 +53,27 @@ const form = reactive({
   description: '',
 })
 
+const initCachedMasterData = () => {
+  const cachedProds = getCache('products:{}')
+  const cachedCats = getCache('categories')
+  const cachedBrands = getCache('brands')
+  if (cachedProds) {
+    products.value = Array.isArray(cachedProds) ? cachedProds : (cachedProds?.data || [])
+  }
+  if (cachedCats) categories.value = cachedCats
+  if (cachedBrands) brands.value = cachedBrands
+}
+
+initCachedMasterData()
+
 const fetchProductsAndMetadata = async () => {
-  loading.value = true
+  const allCached =
+    hasValidCache('products:{}') &&
+    hasValidCache('categories') &&
+    hasValidCache('brands')
+  if (!allCached) {
+    loading.value = true
+  }
   try {
     const [prodsRes, catsRes, brandsRes] = await Promise.all([
       getProducts(),
@@ -164,6 +185,7 @@ const handleSubmit = async () => {
     form.description = ''
     clearSelectedProduct()
     await fetchProductsAndMetadata()
+    prefetchAllAppData()
   } catch (err) {
     openToast('error', 'Gagal!', err.response?.data?.message || 'Gagal mengeluarkan stok.')
   } finally {

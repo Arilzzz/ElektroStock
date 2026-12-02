@@ -8,6 +8,7 @@ import {
 } from '../../services/categoryService'
 import LoadingSpinner from '../../components/common/LoadingSpinner.vue'
 import AppModal from '../../components/common/AppModal.vue'
+import { getCache, hasValidCache } from '../../utils/cache'
 import { Tags, Plus, Search } from 'lucide-vue-next'
 
 const categories = ref([])
@@ -25,12 +26,18 @@ const form = reactive({
   description: '',
 })
 
+const cachedCats = getCache('categories')
+if (cachedCats) categories.value = cachedCats
+
 const fetchCategories = async () => {
-  loading.value = true
+  if (!hasValidCache('categories')) {
+    loading.value = true
+  }
   error.value = ''
   try {
     const res = await getCategories()
     categories.value = res.data.data || []
+    updateFiltered()
   } catch (err) {
     error.value = err.response?.data?.message || 'Gagal mengambil data kategori.'
   } finally {
